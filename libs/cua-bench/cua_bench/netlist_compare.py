@@ -335,17 +335,10 @@ def parse_kicad_schematic(content: str) -> dict[str, Any]:
             continue
         if child[0] != "symbol":
             continue
-        # Instance: first element after "symbol" is a list starting with "lib_id"
-        # Definition (inside lib_symbols): first element is a quoted string
-        if len(child) < 2 or not isinstance(child[1], list):
+        # A placed instance has a lib_id; a definition in lib_symbols has a name.
+        lib_id_raw = _get_field(child, "lib_id")
+        if lib_id_raw is None:
             continue
-        if not child[1] or child[1][0] != "lib_id":
-            continue
-
-        # Extract lib_id value e.g. "Device:R"
-        lib_id_raw = child[1][1] if len(child[1]) > 1 else ""
-        if isinstance(lib_id_raw, str) and lib_id_raw.startswith('"'):
-            lib_id_raw = lib_id_raw[1:-1]
         lib, _, part = lib_id_raw.partition(":")
 
         # Extract Reference and Value from properties
