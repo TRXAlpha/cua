@@ -2,6 +2,7 @@
 
 import os
 import time
+from types import SimpleNamespace
 
 import pytest
 from cua_bench import retention
@@ -55,6 +56,27 @@ def test_the_current_run_and_live_runs_are_never_deleted(tmp_path):
     done = retention.apply(tmp_path, Retention(keep_runs=0), protect=[current])
     assert done == [old]
     assert current.exists() and live.exists() and not old.exists()
+
+
+@pytest.mark.parametrize("field", ["keep_runs", "max_age_days", "max_bytes"])
+def test_negative_limits_are_refused(field):
+    with pytest.raises(ValueError, match=f"{field} must be 0 or more"):
+        Retention(**{field: -1})
+
+
+@pytest.mark.parametrize("keep, older_than", [(-1, None), (None, -1.0)])
+def test_prune_with_a_negative_limit_deletes_nothing(
+    tmp_path, monkeypatch, capsys, keep, older_than
+):
+    from cua_bench.cli.commands import prune
+
+    run = make_run(tmp_path, "r0", 1, 1, time.time())
+    monkeypatch.setattr(prune, "get_runs_dir", lambda: tmp_path)
+    args = SimpleNamespace(runs=True, keep=keep, older_than=older_than)
+
+    assert prune.cmd_prune(args) == 1
+    assert run.exists()
+    assert "must be 0 or more" in capsys.readouterr().out
 
 
 def test_dry_run_deletes_nothing(tmp_path):

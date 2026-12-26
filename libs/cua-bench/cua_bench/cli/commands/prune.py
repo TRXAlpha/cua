@@ -137,7 +137,11 @@ def _prune_runs_retained(keep, older_than, dry_run: bool) -> int:
     oldest first; never a run that is still going."""
     from cua_bench import retention
 
-    policy = retention.Retention(keep_runs=keep, max_age_days=older_than)
+    try:
+        policy = retention.Retention(keep_runs=keep, max_age_days=older_than)
+    except ValueError as error:
+        print(f"{RED}Error: {error}{RESET}")
+        return 1
     runs_dir = get_runs_dir()
     doomed = retention.plan(runs_dir, policy)
     freed = sum(retention.dir_size(r) for r in doomed)

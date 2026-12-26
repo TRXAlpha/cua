@@ -109,6 +109,12 @@ class Retention:
     max_age_days: Optional[float] = None
     max_bytes: Optional[int] = None
 
+    def __post_init__(self) -> None:
+        for name in ("keep_runs", "max_age_days", "max_bytes"):
+            value = getattr(self, name)
+            if value is not None and value < 0:
+                raise ValueError(f"{name} must be 0 or more, not {value}")
+
     @property
     def enabled(self) -> bool:
         return any(v is not None for v in (self.keep_runs, self.max_age_days, self.max_bytes))
