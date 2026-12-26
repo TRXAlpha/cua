@@ -106,6 +106,9 @@ pub fn whois(peer: SocketAddr) -> Option<WhoIs> {
     for bin in tailscale_bins() {
         let Ok(out) = std::process::Command::new(&bin)
             .args(["whois", "--json", &peer.to_string()])
+            // Without this the macOS app's binary starts the GUI when a
+            // service runs it, prints a message and exits 0.
+            .env("TAILSCALE_BE_CLI", "1")
             .stdin(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
             .output()

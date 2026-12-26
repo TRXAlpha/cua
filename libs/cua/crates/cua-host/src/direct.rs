@@ -90,6 +90,9 @@ pub fn tailscale_ip() -> Option<IpAddr> {
     for bin in candidates {
         let Ok(out) = crate::service::no_window(&mut std::process::Command::new(bin))
             .args(["ip", "-4"])
+            // Makes the macOS app's binary the CLI, not the GUI, when run
+            // without a terminal's environment.
+            .env("TAILSCALE_BE_CLI", "1")
             .stdin(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
             .output()
@@ -145,6 +148,7 @@ pub fn tailnet_login() -> Option<String> {
     for bin in candidates {
         let Ok(out) = crate::service::no_window(&mut std::process::Command::new(bin))
             .args(["status", "--json"])
+            .env("TAILSCALE_BE_CLI", "1")
             .stdin(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
             .output()
